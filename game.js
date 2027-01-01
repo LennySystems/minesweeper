@@ -12,6 +12,9 @@ const timeEl = document.getElementById("time");
 const faceEl = document.getElementById("face");
 const stuckEl = document.getElementById("stuck");
 const levelBtns = document.querySelectorAll("[data-level]");
+const noGuessEl = document.getElementById("noguess");
+const solveEl = document.getElementById("solve");
+const infoEl = document.getElementById("info");
 
 let G = null;
 let cellEls = [];
@@ -29,6 +32,8 @@ function newGame(levelKey) {
 		start: 0, elapsed: 0, boom: -1,
 	};
 	clearInterval(tick);
+	stopSolve();
+	infoEl.textContent = noGuessEl.checked ? "No-guess mode: the board is chosen after your first click." : "";
 	levelBtns.forEach(b => b.classList.toggle("active", b.dataset.level === G.level));
 	buildBoard();
 	render();
@@ -49,7 +54,8 @@ function buildBoard() {
 
 // First click is always safe, and so are its eight neighbours, so the
 // opening click always opens an area.
-function placeMines(first) {
+function randomBoard(first) {
+	G.mine.fill(0);
 	const keep = new Set([first, ...Solver.neighbors(G.w, G.h, first)]);
 	const pool = [];
 	for (let i = 0; i < G.n; i++) if (!keep.has(i)) pool.push(i);
@@ -61,6 +67,48 @@ function placeMines(first) {
 	for (let i = 0; i < G.n; i++) {
 		G.num[i] = Solver.neighbors(G.w, G.h, i).reduce((s, j) => s + G.mine[j], 0);
 	}
+}
+
+// Play the board privately from the first click, using only logic.
+// True if it clears without ever needing a guess.
+function clearsByLogic(first) {
+	const open = new Uint8Array(G.n);
+	let opened = 0;
+	const flood = i => {
+		const stack = [i];
+		while (stack.length) {
+			const c = stack.pop();
+			if (open[c]) continue;
+			open[c] = 1;
+			opened++;
+			if (G.num[c] === 0) for (const j of Solver.neighbors(G.w, G.h, c)) if (!open[j]) stack.push(j);
+		}
+	};
+	flood(first);
+	while (opened < G.n - G.mines) {
+		const r = Solver.analyze({ w: G.w, h: G.h, mines: G.mines, open, num: G.num });
+		if (!r.complete || !r.safe.length) return false;
+		r.safe.forEach(flood);
+	}
+	return true;
+}
+
+// No-guess mode: keep rolling boards until one clears by logic alone.
+function placeMines(first) {
+	const t0 = performance.now();
+	let tries = 0;
+	for (;;) {
+		randomBoard(first);
+		tries++;
+		if (!noGuessEl.checked) { infoEl.textContent = ""; return; }
+		if (clearsByLogic(first)) break;
+		if (performance.now() - t0 > 4000) {
+			infoEl.textContent = `No no-guess board found in ${tries} tries; this one may need a guess.`;
+			return;
+		}
+	}
+	const ms = Math.round(performance.now() - t0);
+	infoEl.textContent = `No-guess board: found on try ${tries} (${ms} ms). Every cell can be worked out.`;
 }
 
 function startClock() {
@@ -149,6 +197,43 @@ function render() {
 	stuckEl.hidden = !isStuck();
 }
 
+// The game plays itself: flag every proven mine, open every proven safe
+// cell, one round at a time, until it wins or has to guess.
+let solving = null;
+function stopSolve() {
+	clearInterval(solving);
+	solving = null;
+	solveEl.classList.remove("running");
+	solveEl.textContent = "Solve it ▶";
+}
+function solveStep() {
+	if (G.over) { stopSolve(); return; }
+	if (!G.started) {
+		reveal(Math.floor(G.h / 2) * G.w + Math.floor(G.w / 2));
+		render();
+		return;
+	}
+	const r = Solver.analyze({ w: G.w, h: G.h, mines: G.mines, open: G.open, num: G.num });
+	for (const i of r.mines) G.flag[i] = 1;
+	if (!r.safe.length) {
+		stopSolve();
+		render();
+		if (!G.over) infoEl.textContent = "Solver stopped: logic has run out. A human would have to guess.";
+		return;
+	}
+	for (const i of r.safe) { G.flag[i] = 0; reveal(i); }
+	render();
+	if (G.won) infoEl.textContent = "Solved by logic alone.";
+}
+solveEl.addEventListener("click", () => {
+	if (solving) { stopSolve(); return; }
+	if (G.over) newGame();
+	solveEl.classList.add("running");
+	solveEl.textContent = "Stop ■";
+	solving = setInterval(solveStep, 150);
+});
+noGuessEl.addEventListener("change", () => newGame());
+
 // Input: left click opens (or chords on a number), right click flags,
 // long press flags on touch screens.
 boardEl.addEventListener("contextmenu", e => e.preventDefault());
@@ -161,6 +246,7 @@ boardEl.addEventListener("mouseup", e => {
 	const t = e.target.closest(".cell");
 	if (!t) { render(); return; }
 	const i = +t.dataset.i;
+	if (solving) stopSolve();
 	if (e.button === 2) toggleFlag(i);
 	else if (e.button === 0 || e.button === 1) {
 		if (G.open[i]) chord(i); else reveal(i);

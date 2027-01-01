@@ -14,6 +14,10 @@
     <button data-level="intermediate">Intermediate</button>
     <button data-level="expert">Expert</button>
   </nav>
+  <div class="controls">
+    <label class="toggle"><input type="checkbox" id="noguess"> No-guess mode</label>
+    <button id="solve">Solve it ▶</button>
+  </div>
   <div class="game">
     <div class="bar">
       <div class="lcd" id="mines-left" title="Mines left">010</div>
@@ -23,6 +27,7 @@
     <div id="board"></div>
   </div>
   <p id="stuck" hidden>No safe move, you have to guess here.</p>
+  <p id="info"></p>
   <p class="help">Left click opens. Right click (or long press) flags. Click a number with all its flags placed to open around it.</p>
   <p class="links">Built live on stream with Claude ·
     <a href="https://github.com/LennySystems/minesweeper">code</a> ·

@@ -33,7 +33,14 @@ a { color: #ffcc4d; }
 .n1 { color: #0000ff; } .n2 { color: #008000; } .n3 { color: #ff0000; } .n4 { color: #000080; }
 .n5 { color: #800000; } .n6 { color: #008080; } .n7 { color: #000; }    .n8 { color: #808080; }
 
-#stuck { margin: 1rem 0 0; padding: .5rem 1rem; background: #ffcc4d; color: #000; font-weight: bold; border-radius: 4px; }
+.controls { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.toggle { display: flex; gap: .4rem; align-items: center; cursor: pointer; }
+.toggle input { width: 18px; height: 18px; }
+#solve { font: inherit; padding: .35rem .9rem; border: 1px solid #ffcc4d; border-radius: 4px;
+         background: #2a3142; color: #ffcc4d; cursor: pointer; }
+#solve.running { background: #ffcc4d; color: #000; }
+#info { color: #cfd6e4; margin: .6rem 0 0; min-height: 1.4em; }
+#stuck {margin: 1rem 0 0; padding: .5rem 1rem; background: #ffcc4d; color: #000; font-weight: bold; border-radius: 4px; }
 #stuck[hidden] { display: none; }
 .help { color: #aab; font-size: .9rem; margin: 1rem 0 .25rem; }
 .links { color: #aab; font-size: .9rem; margin: 0; }
