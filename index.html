@@ -4,23 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lenny Systems: Minesweeper</title>
-<style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #10141c; color: #e8ecf2;
-         font: 18px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
-  main { max-width: 34rem; padding: 2rem; }
-  h1 { font-size: 2.2rem; margin: 0 0 .5rem; }
-  .dots { font-size: 2rem; letter-spacing: .2rem; margin: 1rem 0; }
-  a { color: #ffcc4d; }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <h1>Minesweeper</h1>
-  <div class="dots" aria-hidden="true">⬜⬜1️⃣🚩💣</div>
-  <p>Minesweeper, being built live on stream with Claude. Chat picks the tuning.</p>
-  <p>Watch it come together on <a href="https://twitch.tv/lennysystems">Twitch</a> or
-     <a href="https://www.youtube.com/@lennysystems">YouTube</a>, then come back here to play.</p>
-  <p>Last time it was Snake: <a href="https://lennysystems-snake.pages.dev">play it here</a>.</p>
+  <nav class="levels">
+    <button data-level="beginner">Beginner</button>
+    <button data-level="intermediate">Intermediate</button>
+    <button data-level="expert">Expert</button>
+  </nav>
+  <div class="game">
+    <div class="bar">
+      <div class="lcd" id="mines-left" title="Mines left">010</div>
+      <button id="face" title="New game (F2)">🙂</button>
+      <div class="lcd" id="time" title="Seconds">000</div>
+    </div>
+    <div id="board"></div>
+  </div>
+  <p id="stuck" hidden>No safe move, you have to guess here.</p>
+  <p class="help">Left click opens. Right click (or long press) flags. Click a number with all its flags placed to open around it.</p>
+  <p class="links">Built live on stream with Claude ·
+    <a href="https://github.com/LennySystems/minesweeper">code</a> ·
+    last time: <a href="https://lennysystems-snake.pages.dev">Snake</a></p>
 </main>
+<script src="solver.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
