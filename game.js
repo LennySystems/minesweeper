@@ -6,7 +6,32 @@ const LEVELS = {
 	expert:       { w: 30, h: 16, mines: 99, label: "Expert" },
 };
 
-const boardEl = document.getElementById("board");
+// Custom size: mine density follows board area. The three classic levels
+// are the anchor points (12.3%, 15.6%, 20.6%); in between it is a straight
+// line, and past Expert size it stays at Expert's density.
+const ANCHORS = [[81, 10 / 81], [256, 40 / 256], [480, 99 / 480]];
+function minesFor(w, h) {
+	const a = w * h;
+	let d;
+	if (a <= ANCHORS[0][0]) d = ANCHORS[0][1];
+	else if (a >= ANCHORS[2][0]) d = ANCHORS[2][1];
+	else {
+		const k = a <= ANCHORS[1][0] ? 0 : 1;
+		const [a0, d0] = ANCHORS[k], [a1, d1] = ANCHORS[k + 1];
+		d = d0 + (d1 - d0) * (a - a0) / (a1 - a0);
+	}
+	return Math.max(1, Math.min(a - 9, Math.round(a * d)));
+}
+function customLevel() {
+	const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v) || lo));
+	const w = clamp(document.getElementById("cw").value, 5, 50);
+	const h = clamp(document.getElementById("ch").value, 5, 30);
+	const mines = minesFor(w, h);
+	document.getElementById("cm").textContent = `${mines} mines (${(100 * mines / (w * h)).toFixed(1)}%)`;
+	return { w, h, mines, label: "Custom" };
+}
+
+const boardEl =document.getElementById("board");
 const minesEl = document.getElementById("mines-left");
 const timeEl = document.getElementById("time");
 const faceEl = document.getElementById("face");
@@ -21,7 +46,9 @@ let cellEls = [];
 let tick = null;
 
 function newGame(levelKey) {
-	const lv = LEVELS[levelKey || (G && G.level) || "beginner"];
+	const key = levelKey || (G && G.level) || "beginner";
+	const lv = key === "custom" ? customLevel() : LEVELS[key];
+	document.getElementById("custom").hidden = key !== "custom";
 	const n = lv.w * lv.h;
 	G = {
 		level: levelKey || (G && G.level) || "beginner",
@@ -233,6 +260,7 @@ solveEl.addEventListener("click", () => {
 	solving = setInterval(solveStep, 150);
 });
 noGuessEl.addEventListener("change", () => newGame());
+for (const id of ["cw", "ch"]) document.getElementById(id).addEventListener("change", () => newGame("custom"));
 
 // Input: left click opens (or chords on a number), right click flags,
 // long press flags on touch screens.
