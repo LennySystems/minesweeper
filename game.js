@@ -25,7 +25,7 @@ function minesFor(w, h) {
 function customLevel() {
 	const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v) || lo));
 	const w = clamp(document.getElementById("cw").value, 5, 50);
-	const h = clamp(document.getElementById("ch").value, 5, 30);
+	const h = clamp(document.getElementById("ch").value, 5, 50);
 	const mines = minesFor(w, h);
 	document.getElementById("cm").textContent = `${mines} mines (${(100 * mines / (w * h)).toFixed(1)}%)`;
 	return { w, h, mines, label: "Custom" };
