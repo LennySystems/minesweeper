@@ -44,6 +44,7 @@ const infoEl = document.getElementById("info");
 let G = null;
 let cellEls = [];
 let tick = null;
+let waveSeq = 0; // order in which cells opened during the current action (for the ripple)
 
 function newGame(levelKey) {
 	const key = levelKey || (G && G.level) || "beginner";
@@ -55,6 +56,7 @@ function newGame(levelKey) {
 		w: lv.w, h: lv.h, mines: lv.mines, n,
 		mine: new Uint8Array(n), num: new Int8Array(n),
 		open: new Uint8Array(n), flag: new Uint8Array(n),
+		wave: new Uint16Array(n),
 		started: false, over: false, won: false, opened: 0,
 		start: 0, elapsed: 0, boom: -1,
 	};
@@ -74,6 +76,7 @@ function buildBoard() {
 		const d = document.createElement("div");
 		d.className = "cell";
 		d.dataset.i = i;
+		d.style.setProperty("--xy", (i % G.w) + ((i / G.w) | 0));
 		boardEl.appendChild(d);
 		cellEls.push(d);
 	}
@@ -157,6 +160,7 @@ function reveal(i) {
 		if (G.open[c] || G.flag[c]) continue;
 		G.open[c] = 1;
 		G.opened++;
+		G.wave[c] = waveSeq++;
 		if (G.num[c] === 0) {
 			for (const j of Solver.neighbors(G.w, G.h, c)) if (!G.open[j]) stack.push(j);
 		}
@@ -213,9 +217,19 @@ function render() {
 			txt = "🚩";
 			if (G.over && !G.won) { cls += " wrong"; txt = "❌"; }
 		}
+		if (G.open[i] || (G.over && G.mine[i])) {
+			let delay = Math.min(G.wave[i], 120) * 6;
+			if (G.over && !G.won && G.mine[i] && G.boom >= 0) {
+				const dx = (i % G.w) - (G.boom % G.w), dy = ((i / G.w) | 0) - ((G.boom / G.w) | 0);
+				delay = Math.round(Math.hypot(dx, dy) * 35);
+			}
+			d.style.animationDelay = delay + "ms";
+		}
 		d.className = cls;
 		d.textContent = txt;
 	}
+	boardEl.classList.toggle("won", G.won);
+	boardEl.classList.toggle("lost", G.over && !G.won);
 	const flags = G.flag.reduce((s, f) => s + f, 0);
 	const left = G.mines - flags;
 	minesEl.textContent = (left < 0 ? "-" : "") + String(Math.abs(left)).padStart(left < 0 ? 2 : 3, "0");
@@ -248,6 +262,7 @@ function solveStep() {
 		if (!G.over) infoEl.textContent = "Solver stopped: logic has run out. A human would have to guess.";
 		return;
 	}
+	waveSeq = 0;
 	for (const i of r.safe) { G.flag[i] = 0; reveal(i); }
 	render();
 	if (G.won) infoEl.textContent = "Solved by logic alone.";
@@ -260,6 +275,11 @@ solveEl.addEventListener("click", () => {
 	solving = setInterval(solveStep, 150);
 });
 noGuessEl.addEventListener("change", () => newGame());
+const modernEl = document.getElementById("modern");
+const applyTheme = () => { document.body.classList.toggle("modern", modernEl.checked); localStorage.setItem("ms-modern", modernEl.checked ? "1" : "0"); };
+modernEl.checked = localStorage.getItem("ms-modern") === "1";
+modernEl.addEventListener("change", applyTheme);
+applyTheme();
 for (const id of ["cw", "ch"]) document.getElementById(id).addEventListener("change", () => newGame("custom"));
 
 // Input: left click opens (or chords on a number), right click flags,
@@ -274,6 +294,7 @@ boardEl.addEventListener("mouseup", e => {
 	const t = e.target.closest(".cell");
 	if (!t) { render(); return; }
 	const i = +t.dataset.i;
+	waveSeq = 0;
 	if (solving) stopSolve();
 	if (e.button === 2) toggleFlag(i);
 	else if (e.button === 0 || e.button === 1) {
